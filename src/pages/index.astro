@@ -1,0 +1,48 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getReadingTime, formatDate } from "../utils/post";
+
+const posts = await getCollection("blog");
+const sortedPosts = posts.sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+---
+
+<BaseLayout title="Mateo Jacques">
+  <ul class="post-list">
+    {
+      sortedPosts.map((post) => {
+        const readingTime = getReadingTime(post.body ?? "");
+        return (
+          <li>
+            <div class="post-title-container">
+              <a href={`/blog/${post.id}/`} class="post-link">
+                {post.data.title}
+              </a>
+              {post.data.tags.length > 0 && (
+                <>
+                  <span class="separator">/</span>
+                  <div class="tags-inline">
+                    {post.data.tags.map((tag) => (
+                      <a href={`/tags/${tag}/`} class="tag">
+                        {tag}
+                      </a>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+            <div class="post-meta">
+              <time datetime={post.data.pubDate.toISOString()}>
+                {formatDate(post.data.pubDate)}
+              </time>
+              <span class="separator">/</span>
+              <span>{readingTime} min read</span>
+            </div>
+          </li>
+        );
+      })
+    }
+  </ul>
+</BaseLayout>

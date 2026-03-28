@@ -1,0 +1,49 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getReadingTime, formatDate } from '../../utils/post';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+
+  const allTags = [...new Set(posts.flatMap((post) => post.data.tags))];
+
+  return allTags.map((tag) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: posts
+        .filter((post) => post.data.tags.includes(tag))
+        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`#${tag} — mateo jacques`}>
+  <h1 class="tag-heading">
+    posts tagged <span class="tag-name">#{tag}</span>
+  </h1>
+
+  <ul class="post-list">
+    {posts.map((post) => {
+      const readingTime = getReadingTime(post.body ?? '');
+      return (
+        <li>
+          <a href={`/blog/${post.id}/`} class="post-link">
+            {post.data.title}
+          </a>
+          <div class="post-meta">
+            <time datetime={post.data.pubDate.toISOString()}>
+              {formatDate(post.data.pubDate)}
+            </time>
+            <span class="separator">/</span>
+            <span>{readingTime} min read</span>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+</BaseLayout>
