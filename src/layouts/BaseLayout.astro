@@ -1,15 +1,25 @@
 ---
+import type { Lang } from '../i18n/ui';
+import { languages, defaultLang } from '../i18n/ui';
+import { useTranslations, localePath } from '../i18n/utils';
+import '../styles/global.css';
+
 interface Props {
   title: string;
   description?: string;
+  lang?: Lang;
 }
 
-const { title, description = 'Blog personal de Mateo Jacques' } = Astro.props;
+const { title, lang = defaultLang } = Astro.props;
+const t = useTranslations(lang);
+const description = Astro.props.description ?? t('site.description');
 const currentYear = new Date().getFullYear();
+
+const otherLangs = Object.entries(languages).filter(([code]) => code !== lang);
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -31,7 +41,7 @@ const currentYear = new Date().getFullYear();
       rel="alternate"
       type="application/rss+xml"
       title="RSS Feed"
-      href="/rss.xml"
+      href={localePath(lang, '/rss.xml')}
     />
 
     <!-- Favicon (simple text-based) -->
@@ -39,9 +49,6 @@ const currentYear = new Date().getFullYear();
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>*</text></svg>"
     />
-
-    <!-- Global CSS -->
-    <link rel="stylesheet" href="/src/styles/global.css">
 
     <!-- Theme toggle (inline to prevent flash) -->
     <script is:inline>
@@ -56,14 +63,23 @@ const currentYear = new Date().getFullYear();
   <body>
     <div class="site-wrapper">
       <header class="site-header">
-        <a href="/" class="site-title">Mateo Jacques</a>
-        <button
-          class="theme-toggle"
-          id="theme-toggle"
-          aria-label="Toggle dark/light mode"
-        >
-          [dark/light]
-        </button>
+        <a href={localePath(lang, '/')} class="site-title">Mateo Jacques</a>
+        <div class="header-controls">
+          <nav class="lang-switcher" aria-label="Language">
+            {otherLangs.map(([code, label]) => (
+              <a href={localePath(code as Lang, '/')} class="lang-link">
+                {label}
+              </a>
+            ))}
+          </nav>
+          <button
+            class="theme-toggle"
+            id="theme-toggle"
+            aria-label="Toggle dark/light mode"
+          >
+            [dark/light]
+          </button>
+        </div>
       </header>
 
       <main class="site-main">
@@ -71,7 +87,10 @@ const currentYear = new Date().getFullYear();
       </main>
 
       <footer class="site-footer">
-        <p>&copy; {currentYear} Mateo Jacques &middot; <a href="/rss.xml">rss</a></p>
+        <p>
+          &copy; {currentYear} {t('footer.rights')} &middot;
+          <a href={localePath(lang, '/rss.xml')}>RSS</a>
+        </p>
       </footer>
     </div>
 

@@ -1,0 +1,55 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getReadingTime, formatDate } from '../../../utils/post';
+import { getSlugFromId, useTranslations } from '../../../i18n/utils';
+
+const lang = 'en';
+const t = useTranslations(lang);
+
+export async function getStaticPaths() {
+  const allPosts = await getCollection('blog');
+  const posts = allPosts.filter((post) => post.id.startsWith('en/'));
+
+  const allTags = [...new Set(posts.flatMap((post) => post.data.tags))];
+
+  return allTags.map((tag) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: posts
+        .filter((post) => post.data.tags.includes(tag))
+        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`#${tag} — Mateo Jacques`} lang={lang}>
+  <h1 class="tag-heading">
+    {t('tag.heading')} <span class="tag-name">#{tag}</span>
+  </h1>
+
+  <ul class="post-list">
+    {posts.map((post) => {
+      const readingTime = getReadingTime(post.body ?? '');
+      const slug = getSlugFromId(post.id);
+      return (
+        <li>
+          <a href={`/en/blog/${slug}/`} class="post-link">
+            {post.data.title}
+          </a>
+          <div class="post-meta">
+            <time datetime={post.data.pubDate.toISOString()}>
+              {formatDate(post.data.pubDate)}
+            </time>
+            <span class="separator">/</span>
+            <span>{readingTime} {t('post.minRead')}</span>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+</BaseLayout>
